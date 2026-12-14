@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent
 DEMO = ROOT / "static" / "demo.mp4"
 DEMO_PARTS = tuple(ROOT / "static" / "demo" / f"clip-{index:02}.mp4" for index in range(1, 4))
 RU_DEMO = (ROOT / "test-videos-ru" / "01-trekhgorny.webm", ROOT / "test-videos-ru" / "02-ozersk.webm")
-COLLISION_DEMO = (ROOT / "test-videos-ru" / "04-saint-petersburg.mp4",
+COLLISION_DEMO = (ROOT / "static" / "demo" / "teslacam.mp4",
                   ROOT / "test-videos-ru" / "07-trekhgorny-control.mp4")
 WORK = tempfile.TemporaryDirectory(prefix="roadframe-")
 app = Flask(__name__)

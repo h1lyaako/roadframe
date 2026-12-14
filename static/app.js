@@ -108,7 +108,7 @@ async function start(files, folderName = '') {
   const timer = setInterval(() => { $('elapsed').textContent = clock((performance.now() - started) / 1000); }, 1000);
   try {
     for (const [index, input] of inputs.entries()) {
-      const name = demo ? ['Санкт-Петербург', 'Трёхгорный'][index] : pathOf(input);
+      const name = demo ? ['Авария на трассе (TeslaCam)', 'Трёхгорный (без нового ДТП)'][index] : pathOf(input);
       $('progress-label').textContent = (index + 1) + ' из ' + inputs.length + ' · Читаем ' + name;
       $('progress').value = index / inputs.length * 100;
       try {
@@ -135,6 +135,7 @@ async function start(files, folderName = '') {
     $('progress-box').hidden = true;
     $('upload').disabled = $('demo').disabled = $('open-folder').disabled = false;
     busy = false;
+    renderArchive();
     renderEvents();
     $('mode').disabled = false;
   }
@@ -142,6 +143,26 @@ async function start(files, folderName = '') {
 
 function renderArchive() {
   $('archive-info').textContent = 'С отметками: ' + archive.filter(record => record.events.length).length + ' из ' + archive.length + ' видео';
+  const totalSec = archive.reduce((sum, r) => sum + (r.duration || 0), 0);
+  const reviewSec = archive.reduce((sum, r) => {
+    const segs = [];
+    for (const ev of r.events) {
+      const a = Math.max(0, ev.time - 3), b = Math.min(r.duration, ev.time + 4);
+      if (segs.length && a <= segs[segs.length - 1][1]) segs[segs.length - 1][1] = Math.max(segs[segs.length - 1][1], b);
+      else segs.push([a, b]);
+    }
+    return sum + segs.reduce((s, [a, b]) => s + b - a, 0);
+  }, 0);
+  const pill = $('savings-pill');
+  if (pill) {
+    if (!busy && totalSec > 0) {
+      const saved = Math.max(0, Math.round((1 - reviewSec / totalSec) * 100));
+      pill.textContent = 'Просмотр: ' + clock(reviewSec) + ' из ' + clock(totalSec) + ' (−' + saved + '%)';
+      pill.hidden = false;
+    } else {
+      pill.hidden = true;
+    }
+  }
   $('file-count').textContent = archive.length;
   $('files').replaceChildren(...archive.map(record => {
     const button = document.createElement('button');
