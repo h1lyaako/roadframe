@@ -6,7 +6,7 @@
 
 ### Материалы индивидуального проекта (10 класс)
 
-- **Презентация к защите (Apple-стиль):** [PDF для просмотра](docs/roadframe-defense.pdf) · [PowerPoint (PPTX)](docs/roadframe-defense.pptx)
+- **Презентация к защите** [PDF для просмотра](docs/roadframe-defense.pdf) · [PowerPoint с видео на слайде 11](docs/roadframe-defense.pptx)
 - **Итоги исследования и замеров:** [Полный отчёт (Markdown)](docs/project-results.md) · [Версия для печати и сдачи (PDF)](docs/roadframe-results.pdf)
 - **Паспорт и выступление:** [Паспорт проекта](docs/project-description.md) · [Речь к защите и ответы на вопросы](docs/defense-speech.md)
 - **Тестовые архивы и журналы:** [5 зарубежных записей](test-videos/README.md) · [7 российских записей](test-videos-ru/README.md) · [Проверка трёх режимов](docs/verification.md) · [Быстрый индекс и файлы 1 ГБ](docs/fast-review.md)
@@ -94,3 +94,7 @@ python tests/check_browser.py
 - `static/demo/teslacam.mp4` подготовлен из [записи TeslaCam](https://commons.wikimedia.org/wiki/File:INSANE_Car_Crash_caught_on_TeslaCam-_Kia_Soul_flying_through_air!.webm) (Wikimedia Commons, общественное достояние).
 - `static/demo.mp4` и три файла в `static/demo/clip-0*.mp4` содержат первые 60 секунд [зимней поездки в Козе](https://commons.wikimedia.org/wiki/File:Dashcam_video_of_driving_through_Kose_in_December_2021.webm), автор Sillerkiil ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
 - Для воспроизведения тяжёлых форматов по частям используется локальная копия [hls.js 1.6.13](https://github.com/video-dev/hls.js/releases/tag/v1.6.13) ([лицензия](static/vendor/hls.LICENSE)).
+
+## Оформление презентации
+
+За основу взят [Grey Pitch Deck из Figma Community](https://www.figma.com/design/6ZhKI6iPtseVAGObFItFjD/Free-Grey-Pitch-Deck-Presentation-Template--Community-?node-id=1-2). Фон обложки — [Andrew Kliatskyi, Unsplash](https://unsplash.com/photos/iQUf7gndqXE), крупные заголовки — [Bebas Neue Bold](https://www.fontfabric.com/fonts/bebas-neue/). В презентации использованы кадры TeslaCam и зимней поездки в Козе из перечисленных выше источников. В PDF вместо видео показан стоп-кадр.
