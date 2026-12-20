@@ -64,7 +64,7 @@ async function analyzeFile(file, part, index, total) {
 }
 
 async function start(files, folderName = '') {
-  if (busy) return;
+  if (busy || $('consent').open) return;
   const demo = !files;
   const pathOf = file => file.webkitRelativePath || file.name;
   const inputs = demo ? [1, 2] : Array.from(files)
@@ -73,6 +73,15 @@ async function start(files, folderName = '') {
   if (inputs.length > 100) return notify('В одном архиве можно открыть до 100 видео. Выберите часть файлов.', true);
   if (!demo && inputs.reduce((sum, file) => sum + file.size, 0) > 20 * 1024 ** 3) {
     return notify('Архив превышает 20 ГБ. Выберите часть файлов.', true);
+  }
+  if ($('mode').value === 'codex') {
+    const dialog = $('consent');
+    $('consent-info').textContent = 'Файлов выбрано ' + inputs.length +
+      '. В OpenAI уйдут отдельные кадры по всей длине записей. Расходуются лимиты подписки ChatGPT. Длинные видео требуют больше времени и запросов.';
+    dialog.returnValue = '';
+    dialog.showModal();
+    await new Promise(resolve => dialog.addEventListener('close', resolve, {once: true}));
+    if (dialog.returnValue !== 'send') return;
   }
   busy = true;
   $('mode').disabled = true;
@@ -127,8 +136,12 @@ async function start(files, folderName = '') {
       renderArchive();
       renderEvents();
     }
-    if (!archive.length) {
-      notify('Не удалось открыть ни одной записи. Подробности в списке файлов.', true);
+    if (failures.length) {
+      notify('Проверено ' + archive.length + ' из ' + inputs.length + '. ' + failures[0].message, true);
+    } else if ($('mode').value === 'codex') {
+      const count = archive.reduce((total, item) => total + item.events.length, 0);
+      notify(count ? 'Codex завершил поиск. Отметок для проверки — ' + count + '. Возможны пропуски.'
+        : 'Codex не нашёл эпизодов. ДТП могло остаться незамеченным. Проверьте оригинал.');
     }
   } finally {
     clearInterval(timer);
@@ -155,9 +168,8 @@ function renderArchive() {
   }, 0);
   const pill = $('savings-pill');
   if (pill) {
-    if (!busy && totalSec > 0) {
-      const saved = Math.max(0, Math.round((1 - reviewSec / totalSec) * 100));
-      pill.textContent = 'Просмотр: ' + clock(reviewSec) + ' из ' + clock(totalSec) + ' (−' + saved + '%)';
+    if (!busy && reviewSec > 0 && !failures.length) {
+      pill.textContent = 'Отрывки · ' + clock(Math.round(reviewSec)) + ' из ' + clock(totalSec);
       pill.hidden = false;
     } else {
       pill.hidden = true;
@@ -221,7 +233,7 @@ function show(result, event = null) {
   $('empty').hidden = true;
   $('filename').textContent = job.path;
   $('filename').title = job.path;
-  $('file-info').textContent = 'Длительность ' + preciseTime(job.duration);
+  $('file-info').textContent = (job.effectiveMode === 'codex' ? 'Codex · ' : 'Длительность ') + preciseTime(job.duration);
   const scan = job.scan;
   $('scan-note').hidden = !scan;
   if (scan) {
@@ -281,7 +293,8 @@ function renderEvents() {
   if (!rows.length) {
     const p = document.createElement('p');
     p.className = 'empty-events';
-    p.textContent = busy ? 'Идёт поиск эпизодов…' : 'Эпизоды не найдены. Записи доступны во вкладке «Все видео».';
+    p.textContent = busy ? 'Идёт поиск эпизодов…' : !archive.length ? 'Проверка не завершена. Откройте список пропущенных файлов.'
+      : 'Нет отметок. Это не исключает ДТП. Проверьте оригиналы во вкладке «Все видео».';
     $('events').append(p);
   }
   for (const {record, event} of rows) {
@@ -374,6 +387,9 @@ function renderClip() {
   $('export').disabled = exporting;
   $('export-label').textContent = exporting ? 'Сохраняем…' : selected && selected.status !== 'visible_consequences' ? 'Скачать фрагмент ДТП' : 'Скачать фрагмент';
   $('preview-clip').textContent = previewing ? 'Остановить просмотр' : 'Смотреть фрагмент';
+  $('observation').hidden = !selected?.description;
+  $('observation').textContent = selected?.description
+    ? selected.location + ' · ' + selected.description : '';
   if (!range) {
     $('clip-title').textContent = 'В этом видео нет отметок';
     $('range-label').textContent = 'Можно посмотреть запись и отметить момент вручную.';
@@ -382,7 +398,9 @@ function renderClip() {
   const [start, end] = range;
   const title = selected?.signal ?? 'Ваш момент';
   $('clip-title').textContent = title + ' · ' + preciseTime(anchor);
-  $('range-label').textContent = 'Фрагмент ' + preciseTime(start) + ' – ' + preciseTime(end);
+  const interval = selected?.description && selected.interval;
+  $('range-label').textContent = (interval ? 'Оценка Codex ' + interval.map(preciseTime).join(' – ') + ' · ' : '') +
+    'Фрагмент ' + preciseTime(start) + ' – ' + preciseTime(end);
   $('clip-range').style.left = (start / job.duration * 100) + '%';
   $('clip-range').style.width = ((end - start) / job.duration * 100) + '%';
 }
@@ -592,8 +610,9 @@ for (const id of ['before', 'after']) $(id).oninput = () => {
 };
 function updateMode() {
   const mode = $('mode').value;
+  $('processing-place').textContent = mode === 'codex' ? 'Codex · вход через ChatGPT' : 'Обработка на компьютере';
   $('mode-hint').textContent = mode === 'codex'
-    ? 'Кадры коротких видео отправляются в OpenAI. От 2 мин или 100 МиБ работает локальный обзор.'
+    ? 'После подтверждения кадры отправятся в OpenAI. Расходуются лимиты подписки.'
     : mode === 'ru' ? 'Qwen проверяет короткие видео. От 2 мин или 100 МиБ работает локальный обзор.' : 'Обработка на компьютере';
 }
 $('mode').onchange = () => {

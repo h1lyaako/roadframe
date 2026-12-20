@@ -26,17 +26,28 @@
     <div class="analysis-mode">
       <label for="mode">Способ поиска</label>
       <select id="mode">
+        <option value="codex">Codex · подписка ChatGPT</option>
         <option value="motion">Поиск движения</option>
         <option value="ru">Qwen · на компьютере</option>
-        <option value="codex">Codex · через аккаунт</option>
       </select>
-      <span id="mode-hint">Обработка на компьютере</span>
+      <span id="mode-hint"></span>
     </div>
+    <dialog id="consent" aria-labelledby="consent-title">
+      <form method="dialog">
+        <h2 id="consent-title">Проверить записи в Codex?</h2>
+        <p id="consent-info"></p>
+        <p>Кадры могут содержать лица и номера машин. Для обработки на компьютере выберите «Поиск движения».</p>
+        <div class="clip-actions">
+          <button class="secondary" value="cancel" autofocus>Отмена</button>
+          <button class="primary" value="send">Отправить кадры</button>
+        </div>
+      </form>
+    </dialog>
     <div id="progress-box" class="progress-box" hidden><div class="progress-meta"><span id="progress-label"></span><time id="elapsed"></time></div><progress id="progress" max="100" aria-label="Ход анализа архива"></progress></div>
     <p id="notice" class="notice" role="status" hidden></p>
     <section id="empty" class="empty">
       <span class="empty-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5.5 3-5.5 3z"/></svg></span>
-      <h2>Откройте папку с видеорегистратора</h2><p>Или перетащите сюда записи в MP4, MOV, WebM, MKV или AVI. Вся обработка идёт локально на компьютере.</p>
+      <h2>Откройте папку с видеорегистратора</h2><p>Или перетащите сюда записи в MP4, MOV, WebM, MKV или AVI.</p>
     </section>
     <div id="workspace" class="workspace" hidden>
     <section id="archive" class="archive" aria-label="Результаты поиска" hidden>
@@ -69,7 +80,7 @@
         </div>
       </section>
       <section class="review" aria-labelledby="clip-title">
-        <div class="clip-summary"><h2 id="clip-title"></h2><p id="range-label" class="range-label"></p></div>
+        <div class="clip-summary"><h2 id="clip-title"></h2><p id="observation" hidden></p><p id="range-label" class="range-label"></p></div>
         <div id="clip-actions" class="clip-actions" hidden>
           <button id="preview-clip" class="secondary outlined">Смотреть фрагмент</button>
           <button id="export" class="primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg><span id="export-label">Скачать фрагмент ДТП</span></button>

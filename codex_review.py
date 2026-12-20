@@ -37,6 +37,8 @@ DETAIL = record(
     status={"type": "string", "enum": ["contact", "visible_consequences", "ordinary"]},
     first=NUMBER,
     last=NUMBER,
+    location={"type": "string"},
+    description={"type": "string"},
 )
 SYSTEM = (
     "Ты анализируешь российские дорожные записи для школьного проекта. Работай исключительно "
@@ -59,7 +61,11 @@ DETAIL_TASK = (
     "status=visible_consequences. first и last — две метки, ограничивающие первый контакт "
     "или его первое видимое последствие. Выбери реальные временные подписи кадров. "
     "Если столкновение закрыто, укажи интервал до первого видимого последствия. "
-    "При ordinary верни нули для first и last."
+    "В location коротко укажи место в кадре относительно дороги (например, справа у обочины). "
+    "Если место неясно, напиши «Место в кадре неясно». Не угадывай город или адрес. "
+    "В description опиши по-русски одним коротким предложением, что видно, без догадок о "
+    "причинах, виновности, людях и номерах. Не утверждай контакт, если видны лишь последствия. "
+    "При ordinary верни нули для first и last и пустые строки для location и description."
 )
 
 
@@ -197,20 +203,26 @@ def detail(client, path, duration, anchor, region=None):
             "не просто перекрыли друг друга в проекции. "
         ) + instructions
     data = client.ask(images, instructions, DETAIL)
-    if data["status"] == "ordinary":
+    if data.get("status") == "ordinary":
         return None
+    if data.get("status") not in ("contact", "visible_consequences") or not all(
+        isinstance(data.get(key), str) and data[key].strip() for key in ("location", "description")
+    ):
+        raise ValueError("Codex не смог описать эпизод. Проверьте запись вручную.")
     times = [t for t, _ in frames]
 
     def nearest(raw):
-        if not math.isfinite(raw) or not times[0] - 0.13 <= raw <= times[-1] + 0.13:
+        if type(raw) not in (float, int) or not math.isfinite(raw) or not times[0] - 0.13 <= raw <= times[-1] + 0.13:
             raise ValueError("Codex указал время за пределами представленных кадров.")
         return min(range(len(times)), key=lambda i: abs(times[i] - raw))
 
-    a, b = sorted([nearest(data["first"]), nearest(data["last"])])
+    a, b = sorted([nearest(data.get("first")), nearest(data.get("last"))])
     t = round((times[a] + times[b]) / 2, 2)
     return dict(
         time=t,
         interval=[times[a], times[b]],
+        location=data["location"].strip(),
+        description=data["description"].strip(),
         signal=(
             "Вероятное столкновение"
             if data["status"] == "contact"

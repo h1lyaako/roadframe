@@ -103,6 +103,13 @@ h2 { font-size: .9375rem; font-weight: 640; letter-spacing: -.018em; }
   font-weight: 520;
 }
 .analysis-mode span { color: var(--muted); font-size: .78rem; }
+#consent { width: min(27rem, 92vw); border: 0; border-radius: 1rem; padding: 1.4rem; color: var(--ink); }
+#consent::backdrop { background: rgba(15, 20, 32, .42); }
+#consent h2 { font-size: 1.1rem; }
+#consent p, #observation { font-size: .87rem; color: var(--ink-secondary); overflow-wrap: anywhere; }
+#consent p { margin: .75rem 0; }
+#consent .clip-actions { margin-top: 1.2rem; justify-content: flex-end; }
+#observation { max-width: 62ch; margin-top: .35rem; }
 
 .workspace {
   display: grid;
