@@ -24,13 +24,19 @@ class RecordingTests(unittest.TestCase):
         cases = [
             (RU / "01-trekhgorny.webm", (15.0, 17.0)),
             (RU / "03-chelyabinsk.mp4", (8.0, 10.0)),
-            (RU / "04-saint-petersburg.mp4", (3.5, 5.25)),
+            (RU / "04-saint-petersburg.mp4", (4.25, 4.50)),
             (OTHER / "01-lane-change.webm", (2.5, 4.5)),
             (OTHER / "05-teslacam-crash.webm", (15, 17)),
         ]
         for path, window in cases:
             with self.subTest(path=path.name):
                 self.check_marks(path, [window])
+
+    def test_shifted_side_impact(self):
+        with tempfile.TemporaryDirectory() as folder:
+            clip = Path(folder) / "crossing.mp4"
+            self.make_clip(RU / "04-saint-petersburg.mp4", clip, 1.5, 7)
+            self.check_marks(clip, [(2.75, 3.0)])
 
     def test_no_new_impact(self):
         for path in (RU / "07-trekhgorny-control.mp4", OTHER / "02-highway-pileup.webm",
