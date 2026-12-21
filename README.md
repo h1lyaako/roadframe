@@ -6,9 +6,9 @@
 
 ### Материалы индивидуального проекта (10 класс)
 
-- **Презентация к защите** [PDF для просмотра](docs/roadframe-defense.pdf) · [PowerPoint с видео на слайде 11](docs/roadframe-defense.pptx)
+- **Презентация к защите** [PDF для просмотра](docs/roadframe-defense.pdf) · [PowerPoint с видео на слайде 10](docs/roadframe-defense.pptx)
 - **Итоги исследования и замеров:** [Полный отчёт (Markdown)](docs/project-results.md) · [Версия для печати и сдачи (PDF)](docs/roadframe-results.pdf)
-- **Паспорт и выступление:** [Паспорт проекта](docs/project-description.md) · [Речь к защите и ответы на вопросы](docs/defense-speech.md)
+- **Паспорт и выступление:** [Паспорт проекта](docs/project-description.md) · [Речь к защите](docs/defense-speech.md) · [Распечатать речь](docs/defense-speech.pdf)
 - **Тестовые архивы и журналы:** [5 зарубежных записей](test-videos/README.md) · [7 российских записей](test-videos-ru/README.md) · [Проверка трёх режимов](docs/verification.md) · [Быстрый индекс и файлы 1 ГБ](docs/fast-review.md)
 
 ---
@@ -97,4 +97,6 @@ python tests/check_browser.py
 
 ## Оформление презентации
 
-За основу взят [Grey Pitch Deck из Figma Community](https://www.figma.com/design/6ZhKI6iPtseVAGObFItFjD/Free-Grey-Pitch-Deck-Presentation-Template--Community-?node-id=1-2). Фон обложки — [Andrew Kliatskyi, Unsplash](https://unsplash.com/photos/iQUf7gndqXE), крупные заголовки — [Bebas Neue Bold](https://www.fontfabric.com/fonts/bebas-neue/). В презентации использованы кадры TeslaCam и зимней поездки в Козе из перечисленных выше источников. В PDF вместо видео показан стоп-кадр.
+За основу взят [Grey Pitch Deck из Figma Community](https://www.figma.com/design/6ZhKI6iPtseVAGObFItFjD/Free-Grey-Pitch-Deck-Presentation-Template--Community-?node-id=1-2). Фон обложки — [Andrew Kliatskyi, Unsplash](https://unsplash.com/photos/iQUf7gndqXE), крупные заголовки — [Bebas Neue Bold](https://www.fontfabric.com/fonts/bebas-neue/). Источники кадров из [российской подборки](test-videos-ru/README.md) и [зимней поездки](test-videos/README.md) приведены рядом с записями. Фото регистратора на слайде 3 — [Ed6767, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dashcam_recording_a_road.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), кадрировано. На слайде 10 в PowerPoint нажмите на видео. В PDF показаны три кадра из того же отрывка.
+
+На последнем слайде приведён пример работы с 12 записями из двух тестовых папок. Общая длина файлов округлена до 6 минут 31 секунды. Семь предложенных отрывков занимают 49 секунд. Это объём видео для первого просмотра. Время анализа и действия водителя в него не входят.
