@@ -1,4 +1,6 @@
 const $ = id => document.getElementById(id);
+const requestedMode = new URLSearchParams(location.search).get('mode');
+const mode = ['codex', 'ru'].includes(requestedMode) ? requestedMode : 'motion';
 const video = $('video');
 const icons = {
   play: '<path d="m8 5 12 7-12 7z" fill="currentColor" stroke="none"/>',
@@ -7,7 +9,7 @@ const icons = {
   muted: '<path d="M4 10v4h4l5 4V6l-5 4zm12 0 4 4m0-4-4 4"/>',
 };
 let job, selected = null, busy = false, revision = 0, exporting = false;
-let archive = [], failures = [], manualTime = null, previewing = false;
+let archive = [], failures = [], manualPoint = null, previewing = false;
 let userNavigated = false, archiveRun = 0, imageQueue = Promise.resolve();
 let hlsPlayer, hlsLibrary;
 const videoName = /\.(mp4|mov|webm|mkv|avi)$/i;
@@ -46,18 +48,18 @@ async function json(response) {
 }
 
 async function analyzeFile(file, part, index, total) {
-  const query = new URLSearchParams({mode: $('mode').value});
+  const query = new URLSearchParams({mode});
   if (!file) { query.set('demo', 'collision'); query.set('part', part); }
   else query.set('name', file.name);
   const endpoint = '/api/jobs?' + query;
-  const headers = $('mode').value === 'codex' ? {'X-Roadframe-Codex':'1'} : {};
+  const headers = mode === 'codex' ? {'X-Roadframe-Codex':'1'} : {};
   if (file) headers['Content-Type'] = 'application/octet-stream';
   const { id } = await json(await fetch(endpoint, {method: 'POST', body: file, headers}));
   while (true) {
     const result = await json(await fetch('/api/jobs/' + id, { cache: 'no-store' }));
     if (result.status === 'error') throw new Error(result.error);
     if (result.status === 'ready') return result;
-    $('progress-label').textContent = (index + 1) + ' из ' + total + ' · ' + (file?.name || result.name) + ' · ' + result.phase;
+    $('progress-label').textContent = (index + 1) + ' из ' + total + ' · ' + (file?.name || result.name);
     $('progress').value = (index + result.progress / 100) / total * 100;
     await new Promise(resolve => setTimeout(resolve, 450));
   }
@@ -74,7 +76,7 @@ async function start(files, folderName = '') {
   if (!demo && inputs.reduce((sum, file) => sum + file.size, 0) > 20 * 1024 ** 3) {
     return notify('Архив превышает 20 ГБ. Выберите часть файлов.', true);
   }
-  if ($('mode').value === 'codex') {
+  if (mode === 'codex') {
     const dialog = $('consent');
     $('consent-info').textContent = 'Файлов выбрано ' + inputs.length +
       '. В OpenAI уйдут отдельные кадры по всей длине записей. Расходуются лимиты подписки ChatGPT. Длинные видео требуют больше времени и запросов.';
@@ -84,7 +86,6 @@ async function start(files, folderName = '') {
     if (dialog.returnValue !== 'send') return;
   }
   busy = true;
-  $('mode').disabled = true;
   $('upload').disabled = $('demo').disabled = $('open-folder').disabled = true;
   $('progress-box').hidden = false;
   notify('');
@@ -92,7 +93,7 @@ async function start(files, folderName = '') {
   failures = [];
   const run = ++archiveRun;
   imageQueue = Promise.resolve();
-  manualTime = null;
+  manualPoint = null;
   previewing = false;
   userNavigated = false;
   job = null;
@@ -107,8 +108,6 @@ async function start(files, folderName = '') {
   $('workspace').classList.remove('has-video');
   $('empty').hidden = true;
   $('archive').hidden = false;
-  $('credit').hidden = !demo;
-  $('subtitle').textContent = demo ? 'Пример ДТП' : (folderName || 'Выбранные записи');
   switchTab('events');
   renderArchive();
   renderEvents();
@@ -118,7 +117,7 @@ async function start(files, folderName = '') {
   try {
     for (const [index, input] of inputs.entries()) {
       const name = demo ? ['Авария на трассе (TeslaCam)', 'Трёхгорный (без нового ДТП)'][index] : pathOf(input);
-      $('progress-label').textContent = (index + 1) + ' из ' + inputs.length + ' · Читаем ' + name;
+      $('progress-label').textContent = (index + 1) + ' из ' + inputs.length + ' · ' + name;
       $('progress').value = index / inputs.length * 100;
       try {
         if (!demo && input.size > 1024 ** 3) throw new Error('Файл больше 1 ГБ.');
@@ -138,7 +137,7 @@ async function start(files, folderName = '') {
     }
     if (failures.length) {
       notify('Проверено ' + archive.length + ' из ' + inputs.length + '. ' + failures[0].message, true);
-    } else if ($('mode').value === 'codex') {
+    } else if (mode === 'codex') {
       const count = archive.reduce((total, item) => total + item.events.length, 0);
       notify(count ? 'Codex завершил поиск. Отметок для проверки — ' + count + '. Возможны пропуски.'
         : 'Codex не нашёл эпизодов. ДТП могло остаться незамеченным. Проверьте оригинал.');
@@ -150,31 +149,10 @@ async function start(files, folderName = '') {
     busy = false;
     renderArchive();
     renderEvents();
-    $('mode').disabled = false;
   }
 }
 
 function renderArchive() {
-  $('archive-info').textContent = 'С отметками: ' + archive.filter(record => record.events.length).length + ' из ' + archive.length + ' видео';
-  const totalSec = archive.reduce((sum, r) => sum + (r.duration || 0), 0);
-  const reviewSec = archive.reduce((sum, r) => {
-    const segs = [];
-    for (const ev of r.events) {
-      const a = Math.max(0, ev.time - 3), b = Math.min(r.duration, ev.time + 4);
-      if (segs.length && a <= segs[segs.length - 1][1]) segs[segs.length - 1][1] = Math.max(segs[segs.length - 1][1], b);
-      else segs.push([a, b]);
-    }
-    return sum + segs.reduce((s, [a, b]) => s + b - a, 0);
-  }, 0);
-  const pill = $('savings-pill');
-  if (pill) {
-    if (!busy && reviewSec > 0 && !failures.length) {
-      pill.textContent = 'Отрывки · ' + clock(Math.round(reviewSec)) + ' из ' + clock(totalSec);
-      pill.hidden = false;
-    } else {
-      pill.hidden = true;
-    }
-  }
   $('file-count').textContent = archive.length;
   $('files').replaceChildren(...archive.map(record => {
     const button = document.createElement('button');
@@ -199,8 +177,7 @@ function renderArchive() {
     button.append(icon, copy);
     return button;
   }));
-  $('file-errors').hidden = !failures.length;
-  $('error-count').textContent = 'Пропущено файлов: ' + failures.length;
+  $('error-list').hidden = !failures.length;
   $('error-list').replaceChildren(...failures.map(({name, message}) => {
     const item = document.createElement('li');
     item.textContent = name + ' · ' + message;
@@ -224,23 +201,14 @@ function show(result, event = null) {
   }
   job = result;
   selected = event;
-  manualTime = null;
+  manualPoint = null;
   previewing = false;
-  $('clip-settings').open = false;
   const token = ++revision;
   $('workspace').hidden = false;
   $('workspace').classList.add('has-video');
   $('empty').hidden = true;
   $('filename').textContent = job.path;
   $('filename').title = job.path;
-  $('file-info').textContent = (job.effectiveMode === 'codex' ? 'Codex · ' : 'Длительность ') + preciseTime(job.duration);
-  const scan = job.scan;
-  $('scan-note').hidden = !scan;
-  if (scan) {
-    const detail = scan.windows.reduce((sum, [a, b]) => sum + b - a, 0);
-    const overview = scan.keyframes ? 'Локальный обзор всей записи.' : 'Проверен индекс файла. Опорные кадры недоступны.';
-    $('scan-note').textContent = overview + ' Детально проверено ' + Math.round(detail) + ' с из ' + clock(job.duration);
-  }
   $('seek').max = job.duration;
   $('seek').value = 0;
   $('ticks').replaceChildren(...Array.from({ length: 5 }, (_, index) => {
@@ -308,9 +276,7 @@ function renderEvents() {
     const name = document.createElement('strong');
     name.textContent = record.path;
     name.title = record.path;
-    const source = document.createElement('span');
-    source.textContent = event.signal;
-    description.append(name, source);
+    description.append(name);
     const still = document.createElement('span');
     still.className = 'event-still';
     still.setAttribute('aria-hidden', 'true');
@@ -346,7 +312,7 @@ function renderMarkers() {
 function select(item) {
   selected?.button?.setAttribute('aria-pressed', 'false');
   selected = item;
-  manualTime = null;
+  manualPoint = null;
   previewing = false;
   selected?.button?.setAttribute('aria-pressed', 'true');
   video.pause();
@@ -368,42 +334,51 @@ function seek(seconds, manual = false) {
 }
 
 function selection() {
-  const anchor = selected?.time ?? manualTime;
-  if (anchor == null) return null;
-  const before = Math.min(60, Math.max(0, Number($('before').value) || 0));
-  const after = Math.min(60, Math.max(1, Number($('after').value) || 1));
-  const end = Math.min(job.duration, anchor + after);
-  const start = Math.min(Math.max(0, anchor - before), Math.max(0, end - 1));
-  return [start, end].map(value => Math.round(value * 1000) / 1000);
+  const point = selected ?? manualPoint;
+  if (!point) return null;
+  if (!point.bounds) {
+    const end = Math.min(job.duration, point.time + 4);
+    const start = Math.max(0, Math.min(point.time - 3, end - 1));
+    point.bounds = [start, end].map(t => Math.round(t * 1000) / 1000);
+  }
+  return point.bounds;
 }
 
+const handles = [$('clip-start'), $('clip-end')];
 function renderClip() {
   if (!job) return;
   const range = selection();
-  const anchor = selected?.time ?? manualTime;
-  $('clip-actions').hidden = $('clip-settings').hidden = $('clip-range').hidden = $('range-key').hidden = !range;
-  $('mark-key').hidden = !job.events.length;
-  $('manual').hidden = !!range;
+  $('clip-actions').hidden = $('clip-range').hidden = !range;
+  for (const handle of handles) handle.hidden = !range;
   $('export').disabled = exporting;
-  $('export-label').textContent = exporting ? 'Сохраняем…' : selected && selected.status !== 'visible_consequences' ? 'Скачать фрагмент ДТП' : 'Скачать фрагмент';
-  $('preview-clip').textContent = previewing ? 'Остановить просмотр' : 'Смотреть фрагмент';
+  $('export-label').textContent = exporting ? 'Сохраняем…' : 'Скачать фрагмент';
+  $('preview-clip').textContent = previewing ? 'Остановить' : 'Смотреть фрагмент';
   $('observation').hidden = !selected?.description;
   $('observation').textContent = selected?.description
     ? selected.location + ' · ' + selected.description : '';
-  if (!range) {
-    $('clip-title').textContent = 'В этом видео нет отметок';
-    $('range-label').textContent = 'Можно посмотреть запись и отметить момент вручную.';
-    return;
-  }
+  $('range-label').textContent = range ? range.map(preciseTime).join(' – ') : 'Нет отметок';
+  if (!range) return;
   const [start, end] = range;
-  const title = selected?.signal ?? 'Ваш момент';
-  $('clip-title').textContent = title + ' · ' + preciseTime(anchor);
-  const interval = selected?.description && selected.interval;
-  $('range-label').textContent = (interval ? 'Оценка Codex ' + interval.map(preciseTime).join(' – ') + ' · ' : '') +
-    'Фрагмент ' + preciseTime(start) + ' – ' + preciseTime(end);
   $('clip-range').style.left = (start / job.duration * 100) + '%';
   $('clip-range').style.width = ((end - start) / job.duration * 100) + '%';
+  handles.forEach((handle, i) => {
+    handle.max = job.duration;
+    handle.value = range[i];
+    handle.setAttribute('aria-valuetext', preciseTime(range[i]));
+    handle.title = handle.getAttribute('aria-label') + ' ' + preciseTime(range[i]);
+  });
 }
+
+handles.forEach((handle, i) => {
+  handle.oninput = () => {
+    const range = selection();
+    const low = i ? range[0] + 1 : Math.max(0, range[1] - 120);
+    const high = i ? Math.min(job.duration, range[0] + 120) : range[1] - 1;
+    range[i] = Math.round(Math.max(low, Math.min(high, Number(handle.value))) * 1000) / 1000;
+    video.pause();
+    seek(range[i], true);
+  };
+});
 
 function sync(seconds = video.currentTime) {
   if (!job) return;
@@ -518,12 +493,11 @@ function markCursor() {
   previewing = false;
   selected?.button?.setAttribute('aria-pressed', 'false');
   selected = null;
-  manualTime = Math.min(job.duration, Math.max(0, video.currentTime));
-  $('clip-settings').open = false;
+  manualPoint = {time: Math.min(job.duration, Math.max(0, video.currentTime))};
   renderClip();
   $('preview-clip').focus();
 }
-$('manual').onclick = $('use-cursor').onclick = markCursor;
+$('manual').onclick = markCursor;
 
 $('preview-clip').onclick = async () => {
   if (!job || !selection()) return;
@@ -604,34 +578,10 @@ video.ontimeupdate = () => {
 video.onerror = () => { if (job) notify('Не удалось воспроизвести запись.', true); };
 icon('play', 'play', 'Воспроизвести');
 icon('mute', 'sound', 'Выключить звук');
-for (const id of ['before', 'after']) $(id).oninput = () => {
-  if (previewing) video.pause();
-  renderClip();
-};
-function updateMode() {
-  const mode = $('mode').value;
-  $('processing-place').textContent = mode === 'codex' ? 'Codex · вход через ChatGPT' : 'Обработка на компьютере';
-  $('mode-hint').textContent = mode === 'codex'
-    ? 'После подтверждения кадры отправятся в OpenAI. Расходуются лимиты подписки.'
-    : mode === 'ru' ? 'Qwen проверяет короткие видео. От 2 мин или 100 МиБ работает локальный обзор.' : 'Обработка на компьютере';
-}
-$('mode').onchange = () => {
-  try { localStorage.setItem('roadframe-mode', $('mode').value); } catch {}
-  updateMode();
-};
-let preferredMode = new URLSearchParams(location.search).get('mode');
-if (!preferredMode) {
-  try { preferredMode = localStorage.getItem('roadframe-mode'); } catch {}
-}
-if (['motion','ru','codex'].includes(preferredMode)) $('mode').value = preferredMode;
-updateMode();
-
 $('export').onclick = async () => {
   if (!job || exporting || !selection()) return;
   const source = job;
-  const anchor = selected?.time ?? manualTime;
   const [start, end] = selection();
-  const kind = selected ? (selected.status === 'visible_consequences' ? 'последствия' : 'ДТП') : 'фрагмент';
   exporting = true;
   renderClip();
   notify('');
@@ -641,7 +591,7 @@ $('export').onclick = async () => {
     const url = URL.createObjectURL(await response.blob());
     const link = document.createElement('a');
     link.href = url;
-    link.download = source.name.replace(/\.[^.]+$/, '') + '-' + kind + '-' + preciseTime(anchor).replaceAll(':', '-') + '.mp4';
+    link.download = source.name.replace(/\.[^.]+$/, '') + '-фрагмент-' + preciseTime(start).replaceAll(':', '-') + '.mp4';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   } catch (error) {

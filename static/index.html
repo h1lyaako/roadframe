@@ -13,30 +13,20 @@
     <header class="heading">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 32 32" fill="none"><path d="M12 5H5v7m15-7h7v7M5 20v7h7m15-7v7h-7M16 8v4m0 4v3m0 4v2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <div><h1>Дорожный кадр</h1><p id="subtitle">Анализ архива видеорегистратора</p></div>
+        <h1>Дорожный кадр</h1>
       </div>
       <div class="actions">
-        <button id="demo" class="secondary">Пример ДТП</button>
         <button id="upload" class="secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m10 9 5 3-5 3z"/></svg> Выбрать видео</button>
         <button id="open-folder" class="primary"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h7l2 2h9v12H3z"/></svg> Открыть папку</button>
         <input type="file" id="file" accept=".mp4,.mov,.webm,.mkv,.avi" multiple hidden>
         <input type="file" id="folder" webkitdirectory multiple hidden>
       </div>
     </header>
-    <div class="analysis-mode">
-      <label for="mode">Способ поиска</label>
-      <select id="mode">
-        <option value="codex">Codex · подписка ChatGPT</option>
-        <option value="motion">Поиск движения</option>
-        <option value="ru">Qwen · на компьютере</option>
-      </select>
-      <span id="mode-hint"></span>
-    </div>
     <dialog id="consent" aria-labelledby="consent-title">
       <form method="dialog">
         <h2 id="consent-title">Проверить записи в Codex?</h2>
         <p id="consent-info"></p>
-        <p>Кадры могут содержать лица и номера машин. Для обработки на компьютере выберите «Поиск движения».</p>
+        <p>Кадры могут содержать лица и номера машин.</p>
         <div class="clip-actions">
           <button class="secondary" value="cancel" autofocus>Отмена</button>
           <button class="primary" value="send">Отправить кадры</button>
@@ -47,25 +37,23 @@
     <p id="notice" class="notice" role="status" hidden></p>
     <section id="empty" class="empty">
       <span class="empty-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5.5 3-5.5 3z"/></svg></span>
-      <h2>Откройте папку с видеорегистратора</h2><p>Или перетащите сюда записи в MP4, MOV, WebM, MKV или AVI.</p>
+      <h2>Перетащите сюда видео</h2>
+      <button id="demo" class="secondary">Открыть пример</button>
     </section>
     <div id="workspace" class="workspace" hidden>
     <section id="archive" class="archive" aria-label="Результаты поиска" hidden>
-      <div class="archive-head"><h2>Результаты анализа</h2><span id="archive-info"></span><span id="savings-pill" class="savings-pill" hidden></span></div>
       <div class="switcher" role="tablist" aria-label="Что показать">
         <button id="events-tab" role="tab" aria-controls="events-panel" aria-selected="true">Эпизоды <span id="count">0</span></button>
         <button id="files-tab" role="tab" aria-controls="files-panel" aria-selected="false" tabindex="-1">Все видео <span id="file-count">0</span></button>
       </div>
       <div id="events-panel" role="tabpanel" aria-labelledby="events-tab">
-        <p class="list-caption">Время от начала каждого видео</p>
         <div id="events" class="events"></div>
       </div>
       <div id="files-panel" role="tabpanel" aria-labelledby="files-tab" hidden><div id="files" class="files"></div></div>
-      <details id="file-errors" hidden><summary id="error-count"></summary><ul id="error-list"></ul></details>
+      <ul id="error-list" hidden></ul>
     </section>
       <section class="viewer" aria-label="Просмотр записи">
-        <div class="filebar"><h2 class="filename" id="filename"></h2><span id="file-info"></span></div>
-        <p id="scan-note" class="scan-note" hidden></p>
+        <div class="filebar"><h2 class="filename" id="filename"></h2></div>
         <div class="screen"><video id="video" playsinline preload="metadata" aria-label="Запись регистратора"></video></div>
         <div class="transport">
           <span class="time" id="clock"></span>
@@ -79,34 +67,30 @@
           </div>
         </div>
       </section>
-      <section class="review" aria-labelledby="clip-title">
-        <div class="clip-summary"><h2 id="clip-title"></h2><p id="observation" hidden></p><p id="range-label" class="range-label"></p></div>
-        <div id="clip-actions" class="clip-actions" hidden>
-          <button id="preview-clip" class="secondary outlined">Смотреть фрагмент</button>
-          <button id="export" class="primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg><span id="export-label">Скачать фрагмент ДТП</span></button>
-        </div>
-        <button id="manual" class="secondary outlined" hidden>Выбрать момент вручную</button>
-        <details id="clip-settings" hidden><summary>Настроить границы</summary>
-          <div class="limits">
-            <label>До отметки, сек.<input id="before" type="number" min="0" max="60" value="3"></label>
-            <label>После отметки, сек.<input id="after" type="number" min="1" max="60" value="4"></label>
-          </div>
-          <button id="use-cursor" class="secondary outlined">Выбрать момент в плеере</button>
-        </details>
-      </section>
       <section class="timeline" aria-label="Шкала видео">
-        <div class="timeline-head"><h2>Шкала видео</h2><div class="timeline-legend"><span id="range-key"><i class="range-key"></i> Фрагмент</span><span id="mark-key"><i class="marker-key"></i> Отметка</span></div></div>
         <div class="ticks" id="ticks" aria-hidden="true"></div>
         <div class="film" id="film">
           <div id="frames" class="frames" aria-hidden="true"></div>
           <div id="clip-range" class="clip-range" aria-hidden="true"></div>
           <input id="seek" type="range" min="0" max="1" value="0" step=".05" aria-label="Позиция в записи">
+          <input type="range" class="trim" id="clip-start" min="0" step="0.01" aria-label="Начало фрагмента" hidden>
+          <input type="range" class="trim" id="clip-end" min="0" step="0.01" aria-label="Конец фрагмента" hidden>
           <div id="markers" class="markers"></div><div id="needle" class="needle"></div>
         </div>
       </section>
+      <section class="review" aria-label="Фрагмент">
+        <div class="clip-summary">
+          <span id="range-label"></span>
+          <button id="manual" class="secondary">Отметить здесь</button>
+        </div>
+        <div id="clip-actions" class="clip-actions" hidden>
+          <button id="preview-clip" class="primary">Смотреть фрагмент</button>
+          <button id="export" class="secondary outlined"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg><span id="export-label">Скачать фрагмент</span></button>
+        </div>
+        <p id="observation" hidden></p>
+      </section>
     </div>
     </div>
-    <footer><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> <span id="processing-place">Дорожный кадр · локальная обработка на ПК</span></span><span id="credit" hidden>Исходники: <a href="https://commons.wikimedia.org/wiki/File:INSANE_Car_Crash_caught_on_TeslaCam-_Kia_Soul_flying_through_air!.webm" target="_blank" rel="noopener">TeslaCam</a> · <a href="https://commons.wikimedia.org/wiki/File:Трёхгорный,_авария_на_перекрёстке_Калинина_и_Островского_2019-02-02.webm" target="_blank" rel="noopener">Трёхгорный</a></span></footer>
   </main>
 </body>
 </html>
