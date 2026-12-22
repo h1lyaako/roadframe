@@ -6,6 +6,8 @@
 
 ### Материалы индивидуального проекта (10 класс)
 
+[Скачать комплект для учителя](https://github.com/h1lyaako/roadframe/releases/tag/school-2026) · [Паспорт проекта для печати](docs/project-description.pdf)
+
 - **Презентация к защите** [PDF для просмотра](docs/roadframe-defense.pdf) · [PowerPoint с видео на слайде 8](docs/roadframe-defense.pptx)
 - **Итоги исследования и замеров:** [Полный отчёт (Markdown)](docs/project-results.md) · [Версия для печати и сдачи (PDF)](docs/roadframe-results.pdf)
 - **Паспорт и выступление:** [Паспорт проекта](docs/project-description.md) · [Речь к защите](docs/defense-speech.md) · [Речь и вопросы для печати](docs/defense-speech.pdf)
@@ -20,7 +22,7 @@
 
 ## Что реализовано под капотом
 
-- **Четыре независимых локальных детектора:**
+- **Признаки, которые программа ищет в записях**
   - плотный оптический поток OpenCV с компенсацией движения самой камеры;
   - детектор резкого перекрытия обзора (например, поднятым капотом при ударе);
   - отслеживание пересечения траекторий на стационарных уличных камерах;
@@ -50,7 +52,7 @@
 
 ## Установка и запуск
 
-Для Codex установите [Codex CLI](https://developers.openai.com/codex/cli/) на компьютере с программой и войдите через ChatGPT командой `codex login`. [Как работает режим, что отправляется и как расходуются лимиты](docs/codex-review.md).
+Для обычного запуска Codex не нужен. Для дополнительного режима Codex установите [Codex CLI](https://developers.openai.com/codex/cli/) на компьютере с программой и войдите через ChatGPT командой `codex login`. [Как работает режим, что отправляется и как расходуются лимиты](docs/codex-review.md).
 
 Понадобятся **Python 3.10+** и **FFmpeg / FFprobe** в `PATH`.
 
@@ -99,4 +101,4 @@ python tests/check_browser.py
 
 За основу взят [Grey Pitch Deck из Figma Community](https://www.figma.com/design/6ZhKI6iPtseVAGObFItFjD/Free-Grey-Pitch-Deck-Presentation-Template--Community-?node-id=1-2). Фон обложки — [Andrew Kliatskyi, Unsplash](https://unsplash.com/photos/iQUf7gndqXE), крупные заголовки — [Bebas Neue Bold](https://www.fontfabric.com/fonts/bebas-neue/). Источники кадров из [российской подборки](test-videos-ru/README.md) и [зимней поездки](test-videos/README.md) приведены рядом с записями. Фото регистратора на слайде 3 — [Ed6767, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dashcam_recording_a_road.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), кадрировано. На слайде 8 в PowerPoint нажмите на видео. В PDF показаны три кадра из того же отрывка.
 
-На слайде 6 показан сохранённый результат [разбора TeslaCam через Codex](docs/codex-review.md). Плеер получает результат через локальный API «Дорожного кадра». Для демонстрации в презентации соединение с OpenAI не требуется.
+На слайде 6 показан пример возможного применения Gemini API. В поставляемой версии Gemini не подключена. Программу и ролик на слайде 8 можно показать без учётных записей и ключей.
