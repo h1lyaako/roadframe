@@ -61,15 +61,15 @@ def process(job):
         info = video_info(source)
         duration = info.duration
         large = duration >= 120 or source.stat().st_size >= 100 * 1024 ** 2
-        if large:
-            update(job, phase="Читаем индекс всей видеодорожки")
-            events, scan = scan_archive(source, duration, lambda phase, value: update(job, phase=phase, progress=value))
-            update(job, scan=scan, effectiveMode="motion")
-        elif job["view"]["mode"] == "codex":
+        if job["view"]["mode"] == "codex":
             result = review_codex(source, duration, job["folder"], lambda phase, value:
                                   update(job, phase=phase, progress=round(value)))
             events = result.pop("events")
-            update(job, **result)
+            update(job, **result, effectiveMode="codex")
+        elif large:
+            update(job, phase="Читаем индекс всей видеодорожки")
+            events, scan = scan_archive(source, duration, lambda phase, value: update(job, phase=phase, progress=value))
+            update(job, scan=scan, effectiveMode="motion")
         elif job["view"]["mode"] == "ru":
             events, elapsed = review(source, duration, lambda phase, value:
                                      update(job, phase=phase, progress=round(value)))

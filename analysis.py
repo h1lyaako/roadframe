@@ -258,6 +258,22 @@ def occlusion_intervals(texture, local_motion):
     return intervals
 
 
+def closing_frame(fields, onset):
+    """Refine a burst when nearby vehicles approach sideways and abruptly stop closing."""
+    x = fields[onset:onset + IMPACT_FPS + 1, :, :, 0]
+    # Look across up to three road cells in the same row. The weaker side
+    # limits the score, so one fast car passing a static object cannot win.
+    closing = np.maximum.reduce([
+        np.minimum(x[:, :, :-gap], -x[:, :, gap:]).max(axis=(1, 2))
+        for gap in (1, 2, 3)
+    ])
+    peak = int(closing.argmax())
+    if (0 < peak < len(closing) - 1 and closing[peak] >= 4
+            and closing[peak - 1] >= 2 and closing[peak + 1] < closing[peak] / 2):
+        return onset + peak
+    return onset
+
+
 def collision_candidates(fields, camera_jerks, background_motion, texture):
     speed = np.linalg.norm(fields, axis=-1)
     impulse = np.linalg.norm(np.diff(fields, axis=0, prepend=fields[:1]), axis=-1)
@@ -313,6 +329,7 @@ def collision_candidates(fields, camera_jerks, background_motion, texture):
                 quiet += 1
                 if quiet == 3:
                     break
+        onset = closing_frame(fields, onset)
         events.append((float(score[group].max()), {
             "time": round((onset + 1) / IMPACT_FPS, 2),
             "signal": "Возможное столкновение",

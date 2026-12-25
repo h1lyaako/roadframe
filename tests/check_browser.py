@@ -34,7 +34,8 @@ def main():
             page = browser.new_page(viewport={"width": 1280, "height": 900})
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
-            page.goto(options.url + "/?mode=motion")
+            page.goto(options.url + "/?empty=1")
+            assert page.locator("select, details, footer, #subtitle").count() == 0
             page.locator("#folder").set_input_files(str(folder))
             page.wait_for_function("""document.querySelector('#progress-box').hidden &&
                 document.querySelectorAll('.file-segment').length === 2""", timeout=180000)
@@ -59,11 +60,13 @@ def main():
             minute, second = clock.replace(",", ".").split(":")
             assert abs(int(minute) * 60 + float(second) - moment) < .05, clock
             assert clock in page.locator("#clock").inner_text()
-            assert clock in page.locator("#clip-title").inner_text()
-            page.locator("#clip-settings summary").click()
-            page.locator("#before").fill("1")
-            page.locator("#after").fill("2")
-            page.locator("#clip-settings summary").click()
+            for edge, target in (("start", moment - 1), ("end", moment + 2)):
+                handle = page.locator("#clip-" + edge)
+                handle.fill(f"{target:.2f}")
+                handle.press("ArrowLeft")
+                assert abs(float(handle.input_value()) - target + .01) < .001
+                handle.press("ArrowRight")
+            page.wait_for_function("!video.seeking")
             page.locator("#preview-clip").click()
             page.wait_for_function("!video.paused")
             page.wait_for_function("video.paused && Math.abs(video.currentTime - 10.92) < .06", timeout=15000)
@@ -75,13 +78,17 @@ def main():
                 page.locator("#export").click()
             clip = Path(temp) / "clip.mp4"
             download.value.save_as(str(clip))
-            assert "ДТП" in download.value.suggested_filename
+            assert "фрагмент" in download.value.suggested_filename
             assert abs(video_info(clip).duration - 3) < .1
             original = samples(source, moment, .25, 4, 320, 180)[0][1].astype(float)
             exported = samples(clip, 1, .25, 4, 320, 180)[0][1].astype(float)
             difference = np.abs(original - exported).mean()
             assert difference < 4, difference
+            page.locator("#manual").click()
+            assert event.get_attribute("aria-pressed") == "false"
+            assert page.locator("#range-label").inner_text() != saved_range
             event.click()
+            assert page.locator("#range-label").inner_text() == saved_range
             for width in (1280, 768, 390):
                 page.set_viewport_size({"width": width, "height": 900})
                 assert page.evaluate("innerWidth === document.documentElement.scrollWidth")

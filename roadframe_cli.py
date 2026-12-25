@@ -125,7 +125,7 @@ def scan_folder(
             print(f"[{idx}/{len(files)}] {rel} -> пропущен ({exc})")
 
     total_events = sum(len(r["events"]) for r in records)
-    saved_pct = round((1.0 - total_review / total_duration) * 100, 1) if total_duration else 0.0
+    saved_pct = round((1.0 - total_review / total_duration) * 100, 1) if total_events else None
     summary = {
         "source": str(source_dir),
         "files_processed": len(records),
@@ -149,13 +149,14 @@ def scan_folder(
             f"Обработано файлов:  {len(records)} (пропущено: {len(skipped)})",
             f"Длительность видео: {format_clock(total_duration)} ({total_duration:.1f} с)",
             f"Найдено эпизодов:   {total_events}",
-            f"Просмотр отрывков:  {format_clock(total_review)} ({total_review:.1f} с, экономия {saved_pct}%)",
+            f"Длина отрывков:     {format_clock(total_review)} ({total_review:.1f} с)",
             f"Время анализа:      {summary['elapsed_seconds']:.1f} с",
             "",
             "Найденные эпизоды:",
         ]
         if total_events == 0:
-            lines.append("  Подозрительных эпизодов не найдено.")
+            lines.append("  Отметок нет. Это не исключает ДТП. Проверьте оригиналы вручную."
+                         if records else "  Не удалось проверить ни одной записи.")
         else:
             for r in records:
                 for ev in r["events"]:
@@ -196,7 +197,7 @@ def main():
     )
     print(
         f"\nГотово: найдено {summary['events_found']} эпизод(ов), "
-        f"просмотр сокращён на {summary['saved_viewing_percent']}%. "
+        f"пропущено файлов: {summary['files_skipped']}. "
         f"Отчёт сохранён в {args.out.resolve()}"
     )
 
